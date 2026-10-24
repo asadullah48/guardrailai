@@ -1,9 +1,10 @@
 # GuardrailAI: Deterministic Workflow Layer
 
+[![Tests](https://github.com/asadullah48/guardrailai/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/asadullah48/guardrailai/actions/workflows/tests.yml)
+
 > **Deterministic pre/post execution guardrails, circuit-breaker routing, and tamper-evident SHA-256 audit trails for agentic workflows.**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-green.svg)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-42%20Passing-brightgreen.svg)](tests/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-teal.svg)](guardrailai/server.py)
 
 GuardrailAI makes policy decisions inspectable: typed requests pass through explicit input checks, deterministic processing, output checks, and a hash-chained audit ledger. A bilingual English/Arabic Studio exposes the same FastAPI execution and verification endpoints.
@@ -68,7 +69,7 @@ print(engine.active_ledgers["demo-wire"].verify_integrity())
 
 ## Validation
 
-Baseline: `17 passed in 9.21s`. After fixes: **42 passing tests**, including regressions first exercised against the original implementation (`18 failed, 7 passed in 12.44s`). [Review evidence](docs/REVIEW.md) records commands, exact summaries and source pointers.
+42 tests passing (verified 24 Oct 2026, commit 69dd5d9).
 
 ## Limits / non-goals
 
