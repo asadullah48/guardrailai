@@ -1,6 +1,7 @@
 import hashlib
+import time
 
-from typing import Dict, Any, List
+from typing import Dict, Any, Callable, List
 from guardrailai.core.models import (
     WorkflowExecutionRequest, WorkflowExecutionResponse, WorkflowStatus,
     GuardrailSeverity, FallbackPolicy
@@ -16,14 +17,15 @@ class DeterministicWorkflowEngine:
     PLAN -> PRE_GUARDRAIL -> PROCESS -> POST_GUARDRAIL -> AUDIT -> CERTIFICATE
     With automated Circuit Breakers and Fallback routing.
     """
-    def __init__(self):
+    def __init__(self, clock: Callable[[], float] = time.time):
         self.process_agent = ProcessAgent()
-        self.compliance_agent = ComplianceAgent()
+        self.compliance_agent = ComplianceAgent(clock=clock)
         self.audit_agent = AuditAgent()
         self.active_ledgers: Dict[str, AuditLedger] = {}
+        self._clock = clock
 
     def execute_workflow(self, req: WorkflowExecutionRequest) -> WorkflowExecutionResponse:
-        ledger = AuditLedger(workflow_id=req.workflow_id)
+        ledger = AuditLedger(workflow_id=req.workflow_id, clock=self._clock)
         self.active_ledgers[req.workflow_id] = ledger
 
         all_violations = []

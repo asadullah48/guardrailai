@@ -2,7 +2,7 @@ from copy import deepcopy
 import hashlib
 import json
 import time
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Callable, Optional
 from guardrailai.core.models import AuditBlock
 
 class AuditLedger:
@@ -10,8 +10,9 @@ class AuditLedger:
     Tamper-evident, in-memory SHA-256 hash chain.
     Every stored field except current_block_hash contributes to the digest.
     """
-    def __init__(self, workflow_id: str):
+    def __init__(self, workflow_id: str, clock: Callable[[], float] = time.time):
         self.workflow_id = workflow_id
+        self._clock = clock
         self.blocks: List[AuditBlock] = []
         self._genesis_block()
 
@@ -25,7 +26,7 @@ class AuditLedger:
             output_hash="0" * 64,
             previous_block_hash="0" * 64,
             current_block_hash="",
-            timestamp=time.time(),
+            timestamp=self._clock(),
             metadata={"status": "INITIALIZED"}
         )
         genesis.current_block_hash = self._hash_block(genesis)
@@ -49,7 +50,7 @@ class AuditLedger:
             output_hash=output_h,
             previous_block_hash=prev_block.current_block_hash,
             current_block_hash="",
-            timestamp=time.time(),
+            timestamp=self._clock(),
             metadata=deepcopy(metadata) if metadata is not None else {}
         )
         block.current_block_hash = self._hash_block(block)
