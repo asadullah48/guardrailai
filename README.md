@@ -67,16 +67,27 @@ print(response.final_status.value)
 print(engine.active_ledgers["demo-wire"].verify_integrity())
 ```
 
+## Determinism check
+
+The check runs the same synthetic input set in two fresh processes with an injected fixed clock, then hashes canonical JSON (sorted keys, no whitespace). VERIFIED on 28 Oct 2026 at commit `b353237`:
+
+```text
+> python scripts/determinism_check.py
+RUN 1 SHA-256: 4da4fc7a13122a98e804faa2ea05273b433970ea758bea2a754fdf299ae1d545
+RUN 2 SHA-256: 4da4fc7a13122a98e804faa2ea05273b433970ea758bea2a754fdf299ae1d545
+MATCH
+```
+
 ## Validation
 
-42 tests passing (verified 24 Oct 2026, commit 69dd5d9).
+43 tests passing (VERIFIED 28 Oct 2026, commit `b353237`).
 
 ## Limits / non-goals
 
 - **Policy examples:** the domain rules are configured thresholds, a hard-coded denylist, regular expressions and phrase checks. They do not provide live OFAC screening, complete AML/HIPAA Safe Harbor coverage, clinical validation, legal advice or regulatory certification. Regulatory labels in rule IDs and messages identify examples; their wording is not authoritative guidance.
 - **Processor and fallbacks:** processing produces simulated domain results. `SAFE_DEFAULT` withholds the operation and returns remediation text; `HUMAN_ESCALATION` returns a reference and pending flag. There is no approval queue or external ticket integration. `REDACTION` currently follows the rejection branch; no automatic PHI scrubber is implemented.
 - **Audit trust boundary:** ledgers are mutable objects held in memory, lost on restart and replaced when the same workflow ID is reused. Hash chaining detects edits relative to the stored chain; a writer who can recompute the entire chain or truncate its tail needs an external trusted checkpoint to be detected. Audit seals are unsigned status strings, not non-repudiation certificates or immutable storage. The new block digest format changes existing seals; there is no persisted-ledger migration.
-- **Determinism scope:** domain processing and references are reproducible for supported JSON payloads. Timestamps and audit seals vary across executions. The repository does not establish a measured non-determinism percentage, safety SLA or compliance outcome.
+- **Determinism scope:** domain processing and references are reproducible for supported JSON payloads. The default clock uses wall time, so timestamps and audit seals vary across executions unless callers inject a fixed clock. The repository does not establish a measured non-determinism percentage, safety SLA or compliance outcome.
 - **Deployment:** the demo gateway has no authentication, durable audit storage or tenant isolation; domain payload validation and exception handling need application-specific hardening. Docker/Helm files are included, but production deployment was not validated in this review. [SPEC.md](SPEC.md) is a historical design proposal, including capabilities beyond the implementation.
 
 ## Author
