@@ -78,9 +78,28 @@ RUN 2 SHA-256: 4da4fc7a13122a98e804faa2ea05273b433970ea758bea2a754fdf299ae1d545
 MATCH
 ```
 
+## Verify a saved ledger
+
+Installation registers the `verify-ledger <path>` command. The file must contain a JSON array of audit-block objects in chain order. The command recomputes each block digest and previous-hash link, prints `OK` for a valid chain, or prints `BROKEN <index>` for the first invalid position and exits with status 1.
+
+This output was captured on 29 Oct 2026 from the repository's clearly labelled synthetic fixture:
+
+```text
+> python -m guardrailai.cli examples\synthetic-ledger.json
+OK
+```
+
+After `python -m pip install -e .`, the equivalent installed command is:
+
+```powershell
+verify-ledger examples\synthetic-ledger.json
+```
+
+Deleting the final block cannot be detected from the chain alone; detecting tail truncation requires an external trusted checkpoint.
+
 ## Validation
 
-43 tests passing (VERIFIED 28 Oct 2026, commit `b353237`).
+Run `python -m pytest` to execute the full test suite.
 
 ## Limits / non-goals
 

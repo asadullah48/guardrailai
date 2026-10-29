@@ -2,7 +2,7 @@ from copy import deepcopy
 import hashlib
 import json
 import time
-from typing import List, Dict, Any, Callable, Optional
+from typing import List, Dict, Any, Callable, Optional, Sequence
 from guardrailai.core.models import AuditBlock
 
 class AuditLedger:
@@ -62,20 +62,27 @@ class AuditLedger:
         payload = block.model_dump(exclude={"current_block_hash"})
         return cls._hash_string(json.dumps(payload, sort_keys=True, default=str))
 
+    @classmethod
+    def first_broken_index(
+        cls, blocks: Sequence[AuditBlock], workflow_id: str
+    ) -> Optional[int]:
+        """Return the first invalid chain position, or None for a valid chain."""
+        if not blocks:
+            return 0
+        previous_hash = "0" * 64
+        for index, block in enumerate(blocks):
+            if block.block_index != index or block.workflow_id != workflow_id:
+                return index
+            if block.previous_block_hash != previous_hash:
+                return index
+            if cls._hash_block(block) != block.current_block_hash:
+                return index
+            previous_hash = block.current_block_hash
+        return None
+
     def verify_integrity(self) -> bool:
         """Check every block, its workflow identity, position and previous link."""
-        if not self.blocks:
-            return False
-        previous_hash = "0" * 64
-        for index, block in enumerate(self.blocks):
-            if block.block_index != index or block.workflow_id != self.workflow_id:
-                return False
-            if block.previous_block_hash != previous_hash:
-                return False
-            if self._hash_block(block) != block.current_block_hash:
-                return False
-            previous_hash = block.current_block_hash
-        return True
+        return self.first_broken_index(self.blocks, self.workflow_id) is None
 
     def generate_certificate(self) -> str:
         is_valid = self.verify_integrity()

@@ -1,0 +1,58 @@
+[
+  {
+    "block_index": 0,
+    "workflow_id": "synthetic-ledger",
+    "step_name": "GENESIS",
+    "agent_name": "AuditAgent",
+    "input_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "output_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "previous_block_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "current_block_hash": "2b814877d8a2ae507606610fac5bd6f722c7dea3741c184273d2888b78f93d2d",
+    "timestamp": 0.0,
+    "metadata": {
+      "status": "INITIALIZED"
+    }
+  },
+  {
+    "block_index": 1,
+    "workflow_id": "synthetic-ledger",
+    "step_name": "SYNTHETIC_STEP_1",
+    "agent_name": "ProcessAgent",
+    "input_hash": "ce31ce6bb2cea88ca9c434e5e9b5aa5cba599701e43095a74316ced4589da9f0",
+    "output_hash": "b908d986102742c16e44497e5066e05123e96fdc2a7d731555d1037923e4368b",
+    "previous_block_hash": "2b814877d8a2ae507606610fac5bd6f722c7dea3741c184273d2888b78f93d2d",
+    "current_block_hash": "d69c300522d3d7412cba1a9c928e0d17553fe7f940544a77d8bfddb36210dafd",
+    "timestamp": 0.0,
+    "metadata": {
+      "data_classification": "SYNTHETIC"
+    }
+  },
+  {
+    "block_index": 2,
+    "workflow_id": "synthetic-ledger",
+    "step_name": "SYNTHETIC_STEP_2",
+    "agent_name": "ComplianceAgent",
+    "input_hash": "2a265c2e2d567b9a90e4217e61c333089007a4e2540dc25ec543516de319e2e2",
+    "output_hash": "b908d986102742c16e44497e5066e05123e96fdc2a7d731555d1037923e4368b",
+    "previous_block_hash": "d69c300522d3d7412cba1a9c928e0d17553fe7f940544a77d8bfddb36210dafd",
+    "current_block_hash": "91d4420266282be7eee31335dce4eeef7b2f1b0f9b83ee3513871b924ae09e40",
+    "timestamp": 0.0,
+    "metadata": {
+      "data_classification": "SYNTHETIC"
+    }
+  },
+  {
+    "block_index": 3,
+    "workflow_id": "synthetic-ledger",
+    "step_name": "SYNTHETIC_STEP_3",
+    "agent_name": "AuditAgent",
+    "input_hash": "a98cf2a9a18a1671b6e82a5166bacfea0107979593dfdee8124802201fe8f2d0",
+    "output_hash": "b908d986102742c16e44497e5066e05123e96fdc2a7d731555d1037923e4368b",
+    "previous_block_hash": "91d4420266282be7eee31335dce4eeef7b2f1b0f9b83ee3513871b924ae09e40",
+    "current_block_hash": "44f60965ccbeb10ec2b7210ebc1f3754deeb5cb0e41c05d5a2ba9e130908cc14",
+    "timestamp": 0.0,
+    "metadata": {
+      "data_classification": "SYNTHETIC"
+    }
+  }
+]
