@@ -97,6 +97,32 @@ verify-ledger examples\synthetic-ledger.json
 
 Deleting the final block cannot be detected from the chain alone; detecting tail truncation requires an external trusted checkpoint.
 
+## Synthetic AML and name-screening demo
+
+`demos/aml_ofac_demo.py` uses invented names, an invented two-name test watchlist, invented transaction values and invented demo thresholds. It does not load a real sanctions list or represent real people. The three cases show a pass, a synthetic structuring-pattern flag and a synthetic near-name-match flag; each decision is written to the in-memory hash-chained ledger.
+
+**Synthetic data, demonstration only, not legal or compliance advice.**
+
+Real output captured from the demo on 30 Oct 2026:
+
+```text
+> python demos\aml_ofac_demo.py
+SYNTHETIC DATA: invented names, watchlist, values, and demo thresholds.
+No real sanctions list or real people are used.
+CASE: clean_transaction
+OUTCOME: PASS
+RULE_ID: DEMO-PASS-000
+LEDGER_ENTRY: {"agent_name":"SyntheticDemo","block_index":1,"current_block_hash":"bb682de26d44f9e52b7895a504672ae9cc686e8c021792b6598a7021aea8288b","input_hash":"ac87f7394560c0c62a96f1096c5d3dc22bfa40724f78cba0407fdc7f362fcffe","metadata":{"data_classification":"SYNTHETIC","rule_id":"DEMO-PASS-000"},"output_hash":"d9a15ada8502a0db498a1ad8d4ed755dfc3df347f326593926c682a73064f88c","previous_block_hash":"dc281a434ef44a114105280dfa323836dfc0434f25d018d4c1259e78f9043d09","step_name":"SYNTHETIC_AML_OFAC_DEMO","timestamp":1.0,"workflow_id":"synthetic-aml-ofac-demo"}
+CASE: structuring_pattern
+OUTCOME: AML_FLAG
+RULE_ID: DEMO-AML-STRUCTURING-001
+LEDGER_ENTRY: {"agent_name":"SyntheticDemo","block_index":2,"current_block_hash":"d4c4b86437b55a384571b4022c3eb87f129daef60dbcd8f60baa869404073c91","input_hash":"bb25cd96cce71d5f8bdb58f79fda1a5354f6e2f54472ce2b39af476880e66bf7","metadata":{"data_classification":"SYNTHETIC","rule_id":"DEMO-AML-STRUCTURING-001"},"output_hash":"277d9ee6b216c3c3824e1d9b4ce73ea0c24a59b0aa25581953d2081525d1e529","previous_block_hash":"bb682de26d44f9e52b7895a504672ae9cc686e8c021792b6598a7021aea8288b","step_name":"SYNTHETIC_AML_OFAC_DEMO","timestamp":2.0,"workflow_id":"synthetic-aml-ofac-demo"}
+CASE: near_name_match
+OUTCOME: SCREENING_FLAG
+RULE_ID: DEMO-SCREEN-NAME-001
+LEDGER_ENTRY: {"agent_name":"SyntheticDemo","block_index":3,"current_block_hash":"d1aa443d1dd88f0c78a15b24de61266c90f05d810a68ce93eb0b83df087ccbea","input_hash":"942c68d7744749db1310bc94b9c7bf67f261b4fd85aa81d35fabbe3d0a382470","metadata":{"data_classification":"SYNTHETIC","rule_id":"DEMO-SCREEN-NAME-001"},"output_hash":"ddb34a17a90220776dce6c304e809417642769003994c9c1fcf430b699947db3","previous_block_hash":"d4c4b86437b55a384571b4022c3eb87f129daef60dbcd8f60baa869404073c91","step_name":"SYNTHETIC_AML_OFAC_DEMO","timestamp":3.0,"workflow_id":"synthetic-aml-ofac-demo"}
+```
+
 ## Validation
 
 Run `python -m pytest` to execute the full test suite.
