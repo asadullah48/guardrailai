@@ -4,12 +4,14 @@ The names, watchlist, transaction values, and demo thresholds in this file are
 invented. This module does not load or represent a real sanctions list.
 """
 
+import argparse
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 import itertools
 import json
 from pathlib import Path
 import sys
+from typing import Sequence
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -104,10 +106,14 @@ def build_demo() -> tuple[AuditLedger, list[DemoResult]]:
     return ledger, results
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ledger-path", type=Path)
+    args = parser.parse_args(argv)
+
     print("SYNTHETIC DATA: invented names, watchlist, values, and demo thresholds.")
     print("No real sanctions list or real people are used.")
-    _, results = build_demo()
+    ledger, results = build_demo()
     for result in results:
         print(f"CASE: {result.case_id}")
         print(f"OUTCOME: {result.outcome}")
@@ -118,7 +124,15 @@ def main() -> None:
             separators=(",", ":"),
         )
         print(f"LEDGER_ENTRY: {entry_json}")
+    if args.ledger_path is not None:
+        serialized_ledger = [
+            block.model_dump(mode="json") for block in ledger.blocks
+        ]
+        args.ledger_path.write_text(
+            json.dumps(serialized_ledger, indent=2), encoding="utf-8"
+        )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

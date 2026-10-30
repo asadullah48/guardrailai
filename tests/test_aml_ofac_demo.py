@@ -1,12 +1,22 @@
+import json
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
+import pytest
 
 from demos.aml_ofac_demo import build_demo
 
 
 REPOSITORY_ROOT = Path(__file__).parents[1]
+
+
+@pytest.fixture
+def workspace_ledger_path():
+    path = REPOSITORY_ROOT / f".test-aml-demo-{uuid.uuid4().hex}.json"
+    yield path
+    path.unlink(missing_ok=True)
 
 
 def test_demo_cases_write_expected_synthetic_ledger_entries():
@@ -50,6 +60,35 @@ def test_demo_prints_rule_ids_and_ledger_entries_for_all_cases():
     assert "DEMO-PASS-000" in completed.stdout
     assert "DEMO-AML-STRUCTURING-001" in completed.stdout
     assert "DEMO-SCREEN-NAME-001" in completed.stdout
+
+
+def test_demo_writes_a_ledger_that_verify_ledger_accepts(
+    workspace_ledger_path: Path,
+):
+    demo = subprocess.run(
+        [
+            sys.executable,
+            "demos/aml_ofac_demo.py",
+            "--ledger-path",
+            str(workspace_ledger_path),
+        ],
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    verification = subprocess.run(
+        [sys.executable, "-m", "guardrailai.cli", str(workspace_ledger_path)],
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert demo.returncode == 0, demo.stderr
+    assert len(json.loads(workspace_ledger_path.read_text(encoding="utf-8"))) == 4
+    assert verification.returncode == 0, verification.stderr
+    assert verification.stdout.strip() == "OK"
 
 
 def test_readme_contains_required_demo_disclaimer():

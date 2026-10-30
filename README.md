@@ -1,13 +1,60 @@
-# GuardrailAI: Deterministic Workflow Layer
+# GuardrailAI
 
 [![Tests](https://github.com/asadullah48/guardrailai/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/asadullah48/guardrailai/actions/workflows/tests.yml)
-
-> **Deterministic pre/post execution guardrails, circuit-breaker routing, and tamper-evident SHA-256 audit trails for agentic workflows.**
-
 [![Python](https://img.shields.io/badge/Python-3.10%2B-green.svg)](pyproject.toml)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-teal.svg)](guardrailai/server.py)
 
-GuardrailAI makes policy decisions inspectable: typed requests pass through explicit input checks, deterministic processing, output checks, and a hash-chained audit ledger. A bilingual English/Arabic Studio exposes the same FastAPI execution and verification endpoints.
+**Problem:** Agents need checks that give the same answer every time and leave proof of each decision.
+
+GuardrailAI is a deterministic workflow layer with explicit rule checks, fallback routing and a tamper-evident SHA-256 audit ledger. The current rules and demos are bounded examples, not production compliance coverage.
+
+**Verified locally:** 52 tests passed on 30 Oct 2026.
+
+## Demo video
+
+> **TODO:** Add the demo video after it is recorded.
+
+## Run the synthetic AML and name-screening demo
+
+This one Windows command writes the demo's ledger to the temporary directory and then runs the source-checkout form of `verify-ledger` on that file:
+
+```powershell
+cmd.exe /d /c "python demos\aml_ofac_demo.py --ledger-path %TEMP%\guardrailai-synthetic-aml-ledger.json && python -m guardrailai.cli %TEMP%\guardrailai-synthetic-aml-ledger.json"
+```
+
+**Synthetic data, demonstration only, not legal or compliance advice.** The names, two-name watchlist, transaction values and demo thresholds are invented. No real sanctions list or real people are used.
+
+Real output captured on 30 Oct 2026:
+
+```text
+SYNTHETIC DATA: invented names, watchlist, values, and demo thresholds.
+No real sanctions list or real people are used.
+CASE: clean_transaction
+OUTCOME: PASS
+RULE_ID: DEMO-PASS-000
+LEDGER_ENTRY: {"agent_name":"SyntheticDemo","block_index":1,"current_block_hash":"bb682de26d44f9e52b7895a504672ae9cc686e8c021792b6598a7021aea8288b","input_hash":"ac87f7394560c0c62a96f1096c5d3dc22bfa40724f78cba0407fdc7f362fcffe","metadata":{"data_classification":"SYNTHETIC","rule_id":"DEMO-PASS-000"},"output_hash":"d9a15ada8502a0db498a1ad8d4ed755dfc3df347f326593926c682a73064f88c","previous_block_hash":"dc281a434ef44a114105280dfa323836dfc0434f25d018d4c1259e78f9043d09","step_name":"SYNTHETIC_AML_OFAC_DEMO","timestamp":1.0,"workflow_id":"synthetic-aml-ofac-demo"}
+CASE: structuring_pattern
+OUTCOME: AML_FLAG
+RULE_ID: DEMO-AML-STRUCTURING-001
+LEDGER_ENTRY: {"agent_name":"SyntheticDemo","block_index":2,"current_block_hash":"d4c4b86437b55a384571b4022c3eb87f129daef60dbcd8f60baa869404073c91","input_hash":"bb25cd96cce71d5f8bdb58f79fda1a5354f6e2f54472ce2b39af476880e66bf7","metadata":{"data_classification":"SYNTHETIC","rule_id":"DEMO-AML-STRUCTURING-001"},"output_hash":"277d9ee6b216c3c3824e1d9b4ce73ea0c24a59b0aa25581953d2081525d1e529","previous_block_hash":"bb682de26d44f9e52b7895a504672ae9cc686e8c021792b6598a7021aea8288b","step_name":"SYNTHETIC_AML_OFAC_DEMO","timestamp":2.0,"workflow_id":"synthetic-aml-ofac-demo"}
+CASE: near_name_match
+OUTCOME: SCREENING_FLAG
+RULE_ID: DEMO-SCREEN-NAME-001
+LEDGER_ENTRY: {"agent_name":"SyntheticDemo","block_index":3,"current_block_hash":"d1aa443d1dd88f0c78a15b24de61266c90f05d810a68ce93eb0b83df087ccbea","input_hash":"942c68d7744749db1310bc94b9c7bf67f261b4fd85aa81d35fabbe3d0a382470","metadata":{"data_classification":"SYNTHETIC","rule_id":"DEMO-SCREEN-NAME-001"},"output_hash":"ddb34a17a90220776dce6c304e809417642769003994c9c1fcf430b699947db3","previous_block_hash":"d4c4b86437b55a384571b4022c3eb87f129daef60dbcd8f60baa869404073c91","step_name":"SYNTHETIC_AML_OFAC_DEMO","timestamp":3.0,"workflow_id":"synthetic-aml-ofac-demo"}
+OK
+```
+
+## How the demo works
+
+```mermaid
+flowchart LR
+    Input["SYNTHETIC_CASES<br/>demos.aml_ofac_demo"] --> Rules["_evaluate(case)<br/>synthetic amount pattern + _screen_name(name)"]
+    Rules --> Decision["DemoResult<br/>PASS / AML_FLAG / SCREENING_FLAG"]
+    Decision --> Append["AuditLedger.append_entry()"]
+    Append --> Ledger["AuditLedger._hash_block()<br/>SHA-256 hash-chained ledger"]
+```
+
+The diagram names the functions used by [the demo](demos/aml_ofac_demo.py) and [the ledger](guardrailai/core/audit_ledger.py).
 
 ## Engineering highlights
 
@@ -97,43 +144,37 @@ verify-ledger examples\synthetic-ledger.json
 
 Deleting the final block cannot be detected from the chain alone; detecting tail truncation requires an external trusted checkpoint.
 
-## Synthetic AML and name-screening demo
-
-`demos/aml_ofac_demo.py` uses invented names, an invented two-name test watchlist, invented transaction values and invented demo thresholds. It does not load a real sanctions list or represent real people. The three cases show a pass, a synthetic structuring-pattern flag and a synthetic near-name-match flag; each decision is written to the in-memory hash-chained ledger.
-
-**Synthetic data, demonstration only, not legal or compliance advice.**
-
-Real output captured from the demo on 30 Oct 2026:
-
-```text
-> python demos\aml_ofac_demo.py
-SYNTHETIC DATA: invented names, watchlist, values, and demo thresholds.
-No real sanctions list or real people are used.
-CASE: clean_transaction
-OUTCOME: PASS
-RULE_ID: DEMO-PASS-000
-LEDGER_ENTRY: {"agent_name":"SyntheticDemo","block_index":1,"current_block_hash":"bb682de26d44f9e52b7895a504672ae9cc686e8c021792b6598a7021aea8288b","input_hash":"ac87f7394560c0c62a96f1096c5d3dc22bfa40724f78cba0407fdc7f362fcffe","metadata":{"data_classification":"SYNTHETIC","rule_id":"DEMO-PASS-000"},"output_hash":"d9a15ada8502a0db498a1ad8d4ed755dfc3df347f326593926c682a73064f88c","previous_block_hash":"dc281a434ef44a114105280dfa323836dfc0434f25d018d4c1259e78f9043d09","step_name":"SYNTHETIC_AML_OFAC_DEMO","timestamp":1.0,"workflow_id":"synthetic-aml-ofac-demo"}
-CASE: structuring_pattern
-OUTCOME: AML_FLAG
-RULE_ID: DEMO-AML-STRUCTURING-001
-LEDGER_ENTRY: {"agent_name":"SyntheticDemo","block_index":2,"current_block_hash":"d4c4b86437b55a384571b4022c3eb87f129daef60dbcd8f60baa869404073c91","input_hash":"bb25cd96cce71d5f8bdb58f79fda1a5354f6e2f54472ce2b39af476880e66bf7","metadata":{"data_classification":"SYNTHETIC","rule_id":"DEMO-AML-STRUCTURING-001"},"output_hash":"277d9ee6b216c3c3824e1d9b4ce73ea0c24a59b0aa25581953d2081525d1e529","previous_block_hash":"bb682de26d44f9e52b7895a504672ae9cc686e8c021792b6598a7021aea8288b","step_name":"SYNTHETIC_AML_OFAC_DEMO","timestamp":2.0,"workflow_id":"synthetic-aml-ofac-demo"}
-CASE: near_name_match
-OUTCOME: SCREENING_FLAG
-RULE_ID: DEMO-SCREEN-NAME-001
-LEDGER_ENTRY: {"agent_name":"SyntheticDemo","block_index":3,"current_block_hash":"d1aa443d1dd88f0c78a15b24de61266c90f05d810a68ce93eb0b83df087ccbea","input_hash":"942c68d7744749db1310bc94b9c7bf67f261b4fd85aa81d35fabbe3d0a382470","metadata":{"data_classification":"SYNTHETIC","rule_id":"DEMO-SCREEN-NAME-001"},"output_hash":"ddb34a17a90220776dce6c304e809417642769003994c9c1fcf430b699947db3","previous_block_hash":"d4c4b86437b55a384571b4022c3eb87f129daef60dbcd8f60baa869404073c91","step_name":"SYNTHETIC_AML_OFAC_DEMO","timestamp":3.0,"workflow_id":"synthetic-aml-ofac-demo"}
-```
-
 ## Validation
 
 Run `python -m pytest` to execute the full test suite.
 
-## Limits / non-goals
+## Limits
 
-- **Policy examples:** the domain rules are configured thresholds, a hard-coded denylist, regular expressions and phrase checks. They do not provide live OFAC screening, complete AML/HIPAA Safe Harbor coverage, clinical validation, legal advice or regulatory certification. Regulatory labels in rule IDs and messages identify examples; their wording is not authoritative guidance.
-- **Processor and fallbacks:** processing produces simulated domain results. `SAFE_DEFAULT` withholds the operation and returns remediation text; `HUMAN_ESCALATION` returns a reference and pending flag. There is no approval queue or external ticket integration. `REDACTION` currently follows the rejection branch; no automatic PHI scrubber is implemented.
-- **Audit trust boundary:** ledgers are mutable objects held in memory, lost on restart and replaced when the same workflow ID is reused. Hash chaining detects edits relative to the stored chain; a writer who can recompute the entire chain or truncate its tail needs an external trusted checkpoint to be detected. Audit seals are unsigned status strings, not non-repudiation certificates or immutable storage. The new block digest format changes existing seals; there is no persisted-ledger migration.
-- **Determinism scope:** domain processing and references are reproducible for supported JSON payloads. The default clock uses wall time, so timestamps and audit seals vary across executions unless callers inject a fixed clock. The repository does not establish a measured non-determinism percentage, safety SLA or compliance outcome.
-- **Deployment:** the demo gateway has no authentication, durable audit storage or tenant isolation; domain payload validation and exception handling need application-specific hardening. Docker/Helm files are included, but production deployment was not validated in this review. [SPEC.md](SPEC.md) is a historical design proposal, including capabilities beyond the implementation.
+**Synthetic data, demonstration only, not legal or compliance advice.**
+
+### What it does not do yet
+
+- **Rule coverage:** the financial, healthcare and legal checks are a small set of hard-coded thresholds, patterns and phrases. They are not complete AML, sanctions, HIPAA, clinical or legal compliance programs, and the repository does not establish regulatory certification or production accuracy.
+- **Real sanctions data:** `FinancialGuardrails` uses a hard-coded destination-country list. The AML/name-screening demo uses a two-name invented watchlist and `difflib.SequenceMatcher`; it does not download, update or screen against a real sanctions list.
+- **Storage:** API ledgers live in `DeterministicWorkflowEngine.active_ledgers`, an in-memory dictionary. They are lost on process restart, and running the same workflow ID again replaces the earlier ledger. The demo writes JSON only when `--ledger-path` is supplied.
+- **Scale:** the FastAPI app owns one synchronous in-process engine. The code has no shared database, queue, distributed coordination, rate limiting, backpressure or load-test evidence.
+- **Authentication:** the API routes have no authentication, authorization, roles or tenant isolation. CORS is configured with wildcard origins, methods and headers.
+
+### Known failure modes
+
+- Financial payload fields are converted with `float()` inside the rule and processor code. Non-numeric values can raise an unhandled conversion error instead of returning a typed validation response.
+- The default clock uses wall time, so timestamps and audit seals vary between runs unless a fixed clock is injected.
+- Hash chaining detects stored-field edits and broken links, but a writer who can recompute the whole chain can replace it. Tail deletion cannot be detected without an external trusted checkpoint.
+- The synthetic name matcher can produce false positives or false negatives; it performs only a normalized string-similarity comparison against the invented watchlist.
+- `HUMAN_ESCALATION` returns a generated reference but does not create an external ticket or approval task. `REDACTION` follows the rejection branch and does not redact payload data.
+
+### What I would build next
+
+- Connect a licensed or official sanctions-data source with versioned snapshots, update history, provenance and tests for list changes.
+- Replace generic payload dictionaries with domain-specific validated models and explicit error responses.
+- Move ledgers to durable append-only storage and anchor checkpoints outside the process so truncation and full-chain replacement can be detected.
+- Add authentication, role-based authorization, tenant isolation and restricted CORS configuration before exposing the API.
+- Add multi-worker-safe coordination, idempotency, queues where needed, rate limits, observability and measured load tests before making scale claims.
 
 ## Author
 
