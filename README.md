@@ -8,7 +8,7 @@
 
 GuardrailAI is a deterministic workflow layer with explicit rule checks, fallback routing and a tamper-evident SHA-256 audit ledger. The current rules and demos are bounded examples, not production compliance coverage.
 
-**Verified locally:** 52 tests passed on 30 Oct 2026.
+**Verified locally:** 53 tests passed on 30 Oct 2026.
 
 ## Demo video
 
