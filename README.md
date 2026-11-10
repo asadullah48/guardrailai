@@ -148,34 +148,37 @@ Deleting the final block cannot be detected from the chain alone; detecting tail
 
 Run `python -m pytest` to execute the full test suite.
 
-## Limits
-
-**Synthetic data, demonstration only, not legal or compliance advice.**
-
-### What it does not do yet
-
-- **Rule coverage:** the financial, healthcare and legal checks are a small set of hard-coded thresholds, patterns and phrases. They are not complete AML, sanctions, HIPAA, clinical or legal compliance programs, and the repository does not establish regulatory certification or production accuracy.
-- **Real sanctions data:** `FinancialGuardrails` uses a hard-coded destination-country list. The AML/name-screening demo uses a two-name invented watchlist and `difflib.SequenceMatcher`; it does not download, update or screen against a real sanctions list.
-- **Storage:** API ledgers live in `DeterministicWorkflowEngine.active_ledgers`, an in-memory dictionary. They are lost on process restart, and running the same workflow ID again replaces the earlier ledger. The demo writes JSON only when `--ledger-path` is supplied.
-- **Scale:** the FastAPI app owns one synchronous in-process engine. The code has no shared database, queue, distributed coordination, rate limiting, backpressure or load-test evidence.
-- **Authentication:** the API routes have no authentication, authorization, roles or tenant isolation. CORS is configured with wildcard origins, methods and headers.
-
-### Known failure modes
-
-- Financial payload fields are converted with `float()` inside the rule and processor code. Non-numeric values can raise an unhandled conversion error instead of returning a typed validation response.
-- The default clock uses wall time, so timestamps and audit seals vary between runs unless a fixed clock is injected.
-- Hash chaining detects stored-field edits and broken links, but a writer who can recompute the whole chain can replace it. Tail deletion cannot be detected without an external trusted checkpoint.
-- The synthetic name matcher can produce false positives or false negatives; it performs only a normalized string-similarity comparison against the invented watchlist.
-- `HUMAN_ESCALATION` returns a generated reference but does not create an external ticket or approval task. `REDACTION` follows the rejection branch and does not redact payload data.
-
-### What I would build next
-
-- Connect a licensed or official sanctions-data source with versioned snapshots, update history, provenance and tests for list changes.
-- Replace generic payload dictionaries with domain-specific validated models and explicit error responses.
-- Move ledgers to durable append-only storage and anchor checkpoints outside the process so truncation and full-chain replacement can be detected.
-- Add authentication, role-based authorization, tenant isolation and restricted CORS configuration before exposing the API.
-- Add multi-worker-safe coordination, idempotency, queues where needed, rate limits, observability and measured load tests before making scale claims.
-
 ## Author
 
 [Asadullah Shafique](https://asadullahshafique-devunity.vercel.app/) · [GitHub](https://github.com/asadullah48)
+
+## Limits
+
+GuardrailAI is a reference implementation on synthetic data. It is not production compliance software.
+
+### What it does not do yet
+
+- AML/OFAC coverage: `FIN-AML-002` checks whether `amount_usd` is at least 10,000; `FIN-OFAC-001` compares the uppercased destination with four hard-coded country/region strings. There are no customer identity, beneficial-owner, PEP or adverse-media checks, and no CTR/SAR filing integration.
+- HIPAA coverage: `HEALTH-HIPAA-001` detects only a dashed SSN pattern in `clinical_notes`. It does not detect names, addresses, dates of birth or undashed SSNs, and does not implement full de-identification.
+- Demo coverage: `DEMO-AML-STRUCTURING-001` flags a supplied list of at least three amounts, each below 1,000, with a total of at least 2,700; `DEMO-SCREEN-NAME-001` flags name similarity; `DEMO-PASS-000` marks the remaining cases. These checks run in the separate demo, not the API workflow. There is no stored transaction history or time-window aggregation.
+- Data: the demo watchlist contains two invented names. There is no real sanctions list, list download or list-update mechanism.
+- Security: API routes have no authentication, access control or tenant isolation. CORS allows all origins, methods and headers. Audit seals are unsigned hashes; there is no signing-key storage, rotation or key-management integration.
+- PII handling: ledger inputs and outputs are hashed, but metadata is stored as supplied. There is no encryption or PII-retention policy in the application. The `REDACTION` fallback rejects the request without redacting it; the general processor can echo the payload in the response.
+- Status: the repository provides no regulatory certification or evidence of production use. Its examples are not legal or compliance advice.
+
+### Known failure modes
+
+- Name matching uses only `casefold()` and `difflib.SequenceMatcher` with a similarity cutoff of 0.88. Spelling variants below that cutoff are missed. There is no Arabic/Urdu transliteration, alias lookup, token reordering or whitespace normalization; alternate names can be missed, and similar unrelated names can be flagged.
+- Storage: API ledgers live in an in-memory dictionary, disappear on restart and are replaced when the same workflow ID runs again. The demo writes a JSON file only with `--ledger-path`; writing that path replaces its contents.
+- Concurrency and scale: there are no locks around ledger appends or demo file writes, so multiple writers to one ledger/file are not safe. API workers have separate in-memory ledgers. There is no shared storage, queue, rate limit or ledger eviction; stored workflows can keep growing in memory, and verification scans every block.
+- Ledger integrity: the chain detects field edits, internal deletions and reordering when hashes are not recomputed. The latest (head) hash is returned in an unsigned seal but is not saved or anchored in a trusted store outside the ledger. Deleting the final block is not detected. Someone who rewrites the whole file and recomputes every hash and link would pass `verify-ledger`. Tamper-evident, not tamper-proof.
+- Determinism: identical results need a fixed clock AND identical inputs, including the workflow ID, domain, task intent, fallback policy and payload. The default clock uses wall time, so timestamps and audit seals can differ between runs.
+- Validation and fallback: non-numeric fields passed to `float()` can raise unhandled conversion errors. `HUMAN_ESCALATION` returns a reference and pending flag but creates no external ticket or approval task.
+
+### What I would build next (proposed, not built)
+
+- Add versioned official sanctions data, list updates, alias and transliteration handling, and labelled tests for missed and incorrect matches.
+- Add customer and beneficial-owner checks, stored transaction history, time-window rules and reporting integrations; expand PII detection and implement redaction.
+- Add durable storage with safe concurrent writes, workflow idempotency and trusted external head-hash checkpoints.
+- Add authentication, access control, tenant isolation, restricted CORS, encryption, key management and PII-retention rules.
+- Add domain-specific input validation, explicit error responses, real approval tasks, retention limits and measured concurrency/load tests.
